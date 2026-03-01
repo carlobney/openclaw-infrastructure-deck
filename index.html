@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenClaw Infrastructure | XiVara Learning Deck</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/black.min.css">
+  <style>
+    :root {
+      --r-background-color: #0d1117;
+      --r-main-font: system-ui, -apple-system, sans-serif;
+      --r-heading-font: system-ui, -apple-system, sans-serif;
+      --r-main-color: #e6edf3;
+      --r-heading-color: #58a6ff;
+      --r-link-color: #58a6ff;
+    }
+    .reveal h1, .reveal h2, .reveal h3 { text-transform: none; }
+    .reveal h1 { font-size: 2.2em; }
+    .reveal h2 { font-size: 1.6em; }
+    .reveal h3 { font-size: 1.3em; color: #7ee787; }
+    .reveal ul { text-align: left; }
+    .reveal li { margin: 0.5em 0; }
+    .reveal code { 
+      background: #161b22; 
+      padding: 0.2em 0.4em; 
+      border-radius: 4px;
+      font-size: 0.85em;
+    }
+    .reveal pre code {
+      padding: 1em;
+      font-size: 0.7em;
+      max-height: 500px;
+    }
+    .highlight { color: #7ee787; }
+    .warn { color: #f0883e; }
+    .dim { color: #8b949e; }
+    .two-col { display: flex; gap: 2em; }
+    .two-col > div { flex: 1; }
+    table { font-size: 0.7em; margin: 0 auto; }
+    th { background: #161b22; }
+    td, th { padding: 0.5em 1em; border: 1px solid #30363d; }
+    .emoji { font-size: 1.2em; }
+    .small { font-size: 0.7em; color: #8b949e; }
+  </style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- TITLE -->
+<section>
+  <h1>🦞 OpenClaw Infrastructure</h1>
+  <h3>The Machinery We're Grasping At</h3>
+  <p class="dim">XiVara Learning Deck — March 2026</p>
+</section>
+
+<!-- WHY THIS DECK -->
+<section>
+  <h2>Why This Deck Exists</h2>
+  <ul>
+    <li>Brandon built valuable infrastructure <span class="dim">(even if vibe-coded)</span></li>
+    <li>XiVara is grasping at this machinery — we need to understand it</li>
+    <li>Three questions to answer:
+      <ul>
+        <li><span class="highlight">Landscape</span> — What exists? What does it do?</li>
+        <li><span class="highlight">Cost</span> — What would it take to build ourselves?</li>
+        <li><span class="highlight">Gap</span> — Build vs buy vs partner?</li>
+      </ul>
+    </li>
+  </ul>
+</section>
+
+<!-- SECTION: OVERVIEW -->
+<section>
+  <section>
+    <h2>What is OpenClaw?</h2>
+    <p class="highlight">Self-hosted gateway connecting chat apps to AI agents</p>
+    <ul>
+      <li>Multi-channel: WhatsApp, Telegram, Discord, iMessage, Slack, IRC</li>
+      <li>Multi-agent: Isolated personas, separate sessions, different models</li>
+      <li>Agent-native: Tool use, sessions, memory, cron, sub-agents</li>
+      <li>Self-hosted: Your hardware, your data, your rules</li>
+    </ul>
+  </section>
+  
+  <section>
+    <h2>The Value Proposition</h2>
+    <div class="two-col">
+      <div>
+        <h3>What it solves</h3>
+        <ul>
+          <li>AI in your pocket (any chat app)</li>
+          <li>Persistent sessions across messages</li>
+          <li>Tools and file access</li>
+          <li>Proactive automation (cron)</li>
+          <li>Multi-agent orchestration</li>
+        </ul>
+      </div>
+      <div>
+        <h3>What we use</h3>
+        <ul>
+          <li>Carl runs on OpenClaw</li>
+          <li>iMessage + Slack channels</li>
+          <li>Vault access, Fireflies sync</li>
+          <li>Morning briefings via cron</li>
+          <li>Sub-agent spawning</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- SECTION: ARCHITECTURE -->
+<section>
+  <section>
+    <h2>Architecture Overview</h2>
+    <pre><code>
+┌─────────────────────────────────────────────────┐
+│                   Gateway                        │
+│  (WebSocket server, message router, state)       │
+├─────────────────────────────────────────────────┤
+│                                                  │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐         │
+│  │ WhatsApp │ │ Telegram │ │ iMessage │  ...    │
+│  │ Channel  │ │ Channel  │ │ Channel  │         │
+│  └──────────┘ └──────────┘ └──────────┘         │
+│                     │                            │
+│              ┌──────┴──────┐                     │
+│              │   Agents    │                     │
+│              │ (sessions,  │                     │
+│              │  tools,     │                     │
+│              │  memory)    │                     │
+│              └─────────────┘                     │
+└─────────────────────────────────────────────────┘
+    </code></pre>
+  </section>
+
+  <section>
+    <h2>Core Components</h2>
+    <table>
+      <tr><th>Component</th><th>Purpose</th><th>Complexity</th></tr>
+      <tr><td><strong>Gateway</strong></td><td>WebSocket server, routing, state</td><td>High</td></tr>
+      <tr><td><strong>Channels</strong></td><td>WhatsApp/Telegram/Discord/iMessage adapters</td><td>Medium each</td></tr>
+      <tr><td><strong>Agents</strong></td><td>LLM interface, tool execution, sessions</td><td>High</td></tr>
+      <tr><td><strong>Sessions</strong></td><td>Conversation state, message history</td><td>Medium</td></tr>
+      <tr><td><strong>Tools</strong></td><td>exec, read, write, browser, cron, etc.</td><td>Medium</td></tr>
+      <tr><td><strong>Skills</strong></td><td>Reusable tool bundles (SKILL.md)</td><td>Low</td></tr>
+      <tr><td><strong>Cron</strong></td><td>Scheduled tasks, heartbeats</td><td>Medium</td></tr>
+      <tr><td><strong>Nodes</strong></td><td>iOS/Android/macOS remote devices</td><td>High</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Message Flow</h2>
+    <pre><code>
+User sends iMessage
+       │
+       ▼
+┌─────────────────┐
+│ iMessage Bridge │  (imsg CLI polling chat.db)
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│    Gateway      │  Routes to agent by binding rules
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│     Agent       │  Loads workspace context (SOUL.md, etc)
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│   LLM Provider  │  Anthropic API call
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│  Tool Execution │  If agent calls tools (exec, read, etc)
+└────────┬────────┘
+         │
+         ▼
+Response sent back through channel
+    </code></pre>
+  </section>
+</section>
+
+<!-- SECTION: AGENTS -->
+<section>
+  <section>
+    <h2>Agents: The Brain Layer</h2>
+    <p>Each agent is a fully isolated persona:</p>
+    <ul>
+      <li><strong>Workspace</strong> — Files, AGENTS.md, SOUL.md, USER.md</li>
+      <li><strong>State directory</strong> — Auth profiles, model config</li>
+      <li><strong>Sessions</strong> — Per-conversation history</li>
+      <li><strong>Model</strong> — Can differ per agent (Sonnet vs Opus)</li>
+      <li><strong>Tools</strong> — Per-agent allow/deny lists</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Multi-Agent Configuration</h2>
+    <pre><code class="language-json">{
+  "agents": {
+    "list": [
+      {
+        "id": "carl",
+        "workspace": "~/.openclaw/workspace",
+        "model": "anthropic/claude-opus-4-5"
+      },
+      {
+        "id": "ellen-cos",
+        "workspace": "~/.openclaw/workspace-ellen",
+        "model": "anthropic/claude-sonnet-4-5"
+      }
+    ]
+  },
+  "bindings": [
+    { "agentId": "carl", "match": { "channel": "imessage", "peer": { "id": "+1234567890" } } },
+    { "agentId": "ellen-cos", "match": { "channel": "imessage", "peer": { "id": "+0987654321" } } }
+  ]
+}</code></pre>
+  </section>
+
+  <section>
+    <h2>Workspace Files</h2>
+    <table>
+      <tr><th>File</th><th>Purpose</th></tr>
+      <tr><td>AGENTS.md</td><td>Operating instructions, memory protocol</td></tr>
+      <tr><td>SOUL.md</td><td>Personality, tone, boundaries</td></tr>
+      <tr><td>USER.md</td><td>About the human they serve</td></tr>
+      <tr><td>MEMORY.md</td><td>Long-term memory (main sessions only)</td></tr>
+      <tr><td>TOOLS.md</td><td>Tool-specific notes and references</td></tr>
+      <tr><td>HEARTBEAT.md</td><td>Proactive check instructions</td></tr>
+      <tr><td>memory/</td><td>Daily notes directory</td></tr>
+      <tr><td>skills/</td><td>Per-agent skill files</td></tr>
+    </table>
+  </section>
+</section>
+
+<!-- SECTION: CHANNELS -->
+<section>
+  <section>
+    <h2>Channels: The Messaging Layer</h2>
+    <p>Each channel is an adapter to a messaging platform:</p>
+    <div class="two-col">
+      <div>
+        <h3>Built-in</h3>
+        <ul>
+          <li>WhatsApp (Baileys)</li>
+          <li>Telegram (grammY)</li>
+          <li>Discord (discord.js)</li>
+          <li>iMessage (imsg CLI)</li>
+          <li>Signal</li>
+          <li>IRC</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Via Plugins</h3>
+        <ul>
+          <li>Slack</li>
+          <li>Mattermost</li>
+          <li>Google Chat</li>
+          <li>Matrix</li>
+          <li>Custom webhooks</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Channel Capabilities</h2>
+    <table>
+      <tr><th>Channel</th><th>Images</th><th>Voice</th><th>Reactions</th><th>Replies</th></tr>
+      <tr><td>WhatsApp</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Telegram</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Discord</td><td>✓</td><td>—</td><td>✓</td><td>✓</td></tr>
+      <tr><td>iMessage</td><td>✓*</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Slack</td><td>✓</td><td>—</td><td>✓</td><td>✓</td></tr>
+    </table>
+    <p class="small">*iMessage images require workaround (imsg --attachments + copy)</p>
+  </section>
+
+  <section>
+    <h2>Channel Configuration</h2>
+    <pre><code class="language-json">{
+  "channels": {
+    "imessage": {
+      "enabled": true,
+      "dmPolicy": "allowlist",
+      "allowFrom": ["+12252814745"],
+      "groups": {
+        "allowlist": ["group-id-here"]
+      }
+    },
+    "slack": {
+      "enabled": true,
+      "appToken": "xapp-...",
+      "botToken": "xoxb-..."
+    }
+  }
+}</code></pre>
+  </section>
+</section>
+
+<!-- SECTION: TOOLS -->
+<section>
+  <section>
+    <h2>Tools: The Action Layer</h2>
+    <p>What the agent can actually <em>do</em>:</p>
+    <div class="two-col">
+      <div>
+        <h3>Core Tools</h3>
+        <ul>
+          <li><code>exec</code> — Run shell commands</li>
+          <li><code>read</code> — Read files (incl. images)</li>
+          <li><code>write</code> — Create/overwrite files</li>
+          <li><code>edit</code> — Surgical text edits</li>
+          <li><code>browser</code> — Web automation</li>
+          <li><code>web_search</code> — Brave search</li>
+          <li><code>web_fetch</code> — Fetch URLs</li>
+        </ul>
+      </div>
+      <div>
+        <h3>System Tools</h3>
+        <ul>
+          <li><code>cron</code> — Scheduled jobs</li>
+          <li><code>message</code> — Send messages</li>
+          <li><code>sessions_spawn</code> — Sub-agents</li>
+          <li><code>sessions_send</code> — Cross-session</li>
+          <li><code>nodes</code> — Mobile devices</li>
+          <li><code>gateway</code> — Self-config</li>
+          <li><code>tts</code> — Text to speech</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Skills: Reusable Tool Bundles</h2>
+    <pre><code># ~/.openclaw/workspace/skills/my-skill/SKILL.md
+
+# My Skill
+
+Description of what this skill does.
+
+## Commands
+
+- `my-cli command` — Does something
+- `my-cli other` — Does something else
+
+## Examples
+
+```bash
+my-cli command --flag value
+```</code></pre>
+    <p class="dim">Skills are SKILL.md files that teach the agent how to use tools</p>
+  </section>
+
+  <section>
+    <h2>Built-in Skills (52+)</h2>
+    <div class="two-col" style="font-size: 0.7em;">
+      <div>
+        <ul>
+          <li>1password</li>
+          <li>apple-notes</li>
+          <li>apple-reminders</li>
+          <li>github</li>
+          <li>gog (Google Workspace)</li>
+          <li>imsg (iMessage)</li>
+          <li>obsidian</li>
+          <li>slack</li>
+          <li>weather</li>
+        </ul>
+      </div>
+      <div>
+        <ul>
+          <li>coding-agent</li>
+          <li>peekaboo (macOS UI)</li>
+          <li>healthcheck</li>
+          <li>video-frames</li>
+          <li>voice-call</li>
+          <li>openai-whisper</li>
+          <li>spotify-player</li>
+          <li>... and many more</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- SECTION: AUTOMATION -->
+<section>
+  <section>
+    <h2>Automation: Cron & Heartbeats</h2>
+    <div class="two-col">
+      <div>
+        <h3>Cron Jobs</h3>
+        <ul>
+          <li>Scheduled agent tasks</li>
+          <li>Exact timing (9am Monday)</li>
+          <li>Isolated sessions</li>
+          <li>Different models per job</li>
+          <li>Results delivered to chat</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Heartbeats</h3>
+        <ul>
+          <li>Periodic check-ins (~30 min)</li>
+          <li>Agent reads HEARTBEAT.md</li>
+          <li>Batch multiple checks</li>
+          <li>Proactive outreach</li>
+          <li>Main session context</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Cron Example: Morning Briefing</h2>
+    <pre><code class="language-json">{
+  "name": "Morning Briefing",
+  "schedule": {
+    "kind": "cron",
+    "expr": "45 5 * * *",
+    "tz": "America/Chicago"
+  },
+  "payload": {
+    "kind": "agentTurn",
+    "message": "Run the morning briefing workflow..."
+  },
+  "sessionTarget": "isolated",
+  "delivery": { "mode": "announce" }
+}</code></pre>
+  </section>
+
+  <section>
+    <h2>Sub-Agent Spawning</h2>
+    <pre><code class="language-json">// Agent can spawn isolated sub-agents
+sessions_spawn({
+  task: "Research this topic and write a report",
+  model: "anthropic/claude-sonnet-4-5",
+  runTimeoutSeconds: 300,
+  cleanup: "delete"
+})
+
+// Result announced back to original chat
+// Sub-agent has full tool access
+// Isolated session (no main context leakage)</code></pre>
+  </section>
+</section>
+
+<!-- SECTION: SESSIONS -->
+<section>
+  <section>
+    <h2>Sessions: The Memory Layer</h2>
+    <ul>
+      <li><strong>Session key</strong> — Unique identifier per conversation</li>
+      <li><strong>Message history</strong> — Full conversation stored as JSONL</li>
+      <li><strong>Compaction</strong> — Old messages summarized to save tokens</li>
+      <li><strong>Pruning</strong> — Inactive sessions cleaned up</li>
+      <li><strong>Main vs Isolated</strong> — DMs collapse to "main", groups/cron are isolated</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Session Types</h2>
+    <table>
+      <tr><th>Type</th><th>Key Pattern</th><th>Use Case</th></tr>
+      <tr><td>Main</td><td><code>agent:main:main</code></td><td>DM conversations</td></tr>
+      <tr><td>Group</td><td><code>agent:main:group:id</code></td><td>Group chats</td></tr>
+      <tr><td>Cron</td><td><code>agent:main:cron:jobId</code></td><td>Scheduled tasks</td></tr>
+      <tr><td>Spawn</td><td><code>agent:main:spawn:uuid</code></td><td>Sub-agents</td></tr>
+    </table>
+    <p class="small">Sessions stored at ~/.openclaw/agents/{agentId}/sessions/</p>
+  </section>
+</section>
+
+<!-- SECTION: XIVARA USE -->
+<section>
+  <section>
+    <h2>How XiVara Uses OpenClaw Today</h2>
+    <h3>Carl (Justin's Chief of Staff)</h3>
+    <ul>
+      <li>Runs on Mac mini via OpenClaw gateway</li>
+      <li>iMessage + Slack channels</li>
+      <li>obney.ai vault access (Obsidian)</li>
+      <li>Fireflies transcript sync</li>
+      <li>Morning briefings via cron</li>
+      <li>Calendar awareness (gog CLI)</li>
+      <li>Email processing</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Carl's Daily Workflow</h2>
+    <pre><code>
+5:00 AM  │ Data sync cron (tweets, Attio, Fireflies)
+5:45 AM  │ Morning briefing cron
+         │  → Calendar scan
+         │  → Meeting prep (Clay enrichment)
+         │  → Pipeline snapshot
+         │  → Signal report (Twitter likes → themes)
+         │  → iMessage to Justin
+
+Every    │ Heartbeat check
+~30 min  │  → Git status (commit if dirty)
+         │  → Calendar next 2h
+
+On       │ Real-time via iMessage
+demand   │  → Vault operations
+         │  → Research tasks
+         │  → Sub-agent spawning
+    </code></pre>
+  </section>
+
+  <section>
+    <h2>XiVara Fleet Strategy (Planned)</h2>
+    <table style="font-size: 0.65em;">
+      <tr><th>Agent</th><th>Serves</th><th>Status</th></tr>
+      <tr><td>Carl (reborn)</td><td>Justin (CPO)</td><td class="highlight">Active</td></tr>
+      <tr><td>Ellen's CoS</td><td>Ellen (CEO)</td><td class="warn">Priority #1</td></tr>
+      <tr><td>Mork</td><td>Cameron (CTO)</td><td>Cameron's discretion</td></tr>
+      <tr><td>Frederick</td><td>Daryl (Head of AI)</td><td>Active</td></tr>
+      <tr><td>xivara-eng</td><td>Product PRs</td><td>Planned</td></tr>
+      <tr><td>xivara-ops-eng</td><td>Internal tooling</td><td>Planned</td></tr>
+    </table>
+  </section>
+</section>
+
+<!-- SECTION: BUILD VS BUY -->
+<section>
+  <section>
+    <h2>Build vs Buy Analysis</h2>
+    <h3>The Strategic Question</h3>
+    <p>XiVara positions as "AI-native infrastructure company"</p>
+    <p>Do we need to own this stack?</p>
+  </section>
+
+  <section>
+    <h2>Cost to Replicate</h2>
+    <table style="font-size: 0.6em;">
+      <tr><th>Component</th><th>Effort</th><th>Complexity</th><th>Notes</th></tr>
+      <tr><td>Gateway core</td><td>2-3 months</td><td>High</td><td>WebSocket, routing, state</td></tr>
+      <tr><td>Each channel</td><td>1-2 weeks</td><td>Medium</td><td>WhatsApp hardest (Baileys)</td></tr>
+      <tr><td>Agent system</td><td>1-2 months</td><td>High</td><td>Tool execution, sessions</td></tr>
+      <tr><td>Tool framework</td><td>2-4 weeks</td><td>Medium</td><td>exec, read, write, etc.</td></tr>
+      <tr><td>Cron/automation</td><td>1-2 weeks</td><td>Medium</td><td>Job scheduling, delivery</td></tr>
+      <tr><td>Multi-agent</td><td>2-4 weeks</td><td>Medium</td><td>Routing, isolation</td></tr>
+      <tr><td>Skills system</td><td>1 week</td><td>Low</td><td>SKILL.md loading</td></tr>
+      <tr><td>Browser automation</td><td>2-4 weeks</td><td>High</td><td>Playwright integration</td></tr>
+      <tr><td><strong>Total</strong></td><td><strong>5-8 months</strong></td><td></td><td>1-2 engineers full-time</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>What OpenClaw Gives Us</h2>
+    <div class="two-col">
+      <div>
+        <h3 class="highlight">For Free</h3>
+        <ul>
+          <li>All channel adapters</li>
+          <li>Multi-agent routing</li>
+          <li>Session management</li>
+          <li>Tool framework</li>
+          <li>Cron/heartbeats</li>
+          <li>52+ skills</li>
+          <li>Active maintenance</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="warn">Dependencies</h3>
+        <ul>
+          <li>Node.js ecosystem</li>
+          <li>Brandon's roadmap</li>
+          <li>MIT license (good)</li>
+          <li>Update cadence</li>
+          <li>Breaking changes</li>
+          <li>Feature gaps</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Three Options</h2>
+    <table style="font-size: 0.65em;">
+      <tr><th>Option</th><th>Pros</th><th>Cons</th></tr>
+      <tr>
+        <td><strong>Use OpenClaw</strong></td>
+        <td>Ship now, proven, maintained</td>
+        <td>Dependency, less control</td>
+      </tr>
+      <tr>
+        <td><strong>Build XiVara's</strong></td>
+        <td>Full control, fits positioning</td>
+        <td>5-8 months, ongoing maintenance</td>
+      </tr>
+      <tr>
+        <td><strong>Hybrid</strong></td>
+        <td>Best of both, gradual migration</td>
+        <td>Complexity, two systems</td>
+      </tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Recommendation</h2>
+    <h3>Hybrid Approach</h3>
+    <ol>
+      <li><strong>Now:</strong> Use OpenClaw for exec agents (Carl, Ellen's CoS)</li>
+      <li><strong>Extract:</strong> Identify critical patterns as we use them</li>
+      <li><strong>Build:</strong> XiVara-specific components (Orc skills, Grain integration)</li>
+      <li><strong>Evaluate:</strong> After 3-6 months, decide if full migration makes sense</li>
+    </ol>
+    <p class="dim">Don't rebuild what works. Build what's missing.</p>
+  </section>
+</section>
+
+<!-- SECTION: GAPS -->
+<section>
+  <section>
+    <h2>Current Gaps & Opportunities</h2>
+    <h3>What OpenClaw Doesn't Do (Well)</h3>
+    <ul>
+      <li><span class="warn">No native HIPAA compliance</span> — we add that layer</li>
+      <li><span class="warn">No Orc/DSPy integration</span> — Daryl's domain</li>
+      <li><span class="warn">No Grain event sourcing</span> — Cameron's domain</li>
+      <li><span class="warn">No control plane UI</span> — xivara-ops-eng builds this</li>
+      <li><span class="warn">Limited structured output</span> — MCP server pattern</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>XiVara-Specific Build List</h2>
+    <table style="font-size: 0.65em;">
+      <tr><th>Component</th><th>Why</th><th>Owner</th></tr>
+      <tr><td>Control plane dashboard</td><td>Fleet visibility</td><td>xivara-ops-eng</td></tr>
+      <tr><td>Orc skill modules</td><td>DSPy/Clojure execution</td><td>Daryl</td></tr>
+      <tr><td>Grain read model access</td><td>Product AI context</td><td>Cameron</td></tr>
+      <tr><td>HIPAA audit layer</td><td>ePHI compliance</td><td>Justin/Cameron</td></tr>
+      <tr><td>Ellen's CoS skills</td><td>Zenoti, clinic ops</td><td>Justin</td></tr>
+      <tr><td>ACP dispatch flow</td><td>Exec→Eng claw handoff</td><td>Justin</td></tr>
+    </table>
+  </section>
+</section>
+
+<!-- SUMMARY -->
+<section>
+  <h2>Summary</h2>
+  <ul>
+    <li><span class="highlight">OpenClaw is real infrastructure</span> — not vaporware</li>
+    <li><span class="highlight">5-8 months to replicate</span> — significant investment</li>
+    <li><span class="highlight">Hybrid is the play</span> — use it, extend it, build what's missing</li>
+    <li><span class="highlight">XiVara adds the value layer</span> — HIPAA, Orc, Grain, control plane</li>
+  </ul>
+  <p class="dim" style="margin-top: 2em;">The machinery exists. Now we learn to operate it.</p>
+</section>
+
+<!-- APPENDIX -->
+<section>
+  <section>
+    <h2>Appendix: Key Files & Paths</h2>
+    <pre><code>~/.openclaw/
+├── openclaw.json        # Main config
+├── workspace/           # Agent workspace
+│   ├── AGENTS.md
+│   ├── SOUL.md
+│   ├── MEMORY.md
+│   └── skills/
+├── agents/
+│   └── main/
+│       ├── agent/       # Auth profiles, state
+│       └── sessions/    # Conversation history
+└── credentials/
+    └── whatsapp/        # Channel auth</code></pre>
+  </section>
+
+  <section>
+    <h2>Appendix: Useful Commands</h2>
+    <pre><code class="language-bash"># Status
+openclaw status
+openclaw gateway status
+
+# Agents
+openclaw agents list --bindings
+openclaw agents add work
+
+# Sessions
+openclaw sessions list
+openclaw sessions history &lt;key&gt;
+
+# Cron
+openclaw cron list
+openclaw cron add --name "Test" --cron "0 9 * * *" --message "Hello"
+
+# Channels
+openclaw channels login
+openclaw channels status</code></pre>
+  </section>
+
+  <section>
+    <h2>Appendix: Resources</h2>
+    <ul>
+      <li><strong>Docs:</strong> https://docs.openclaw.ai</li>
+      <li><strong>Source:</strong> https://github.com/openclaw/openclaw</li>
+      <li><strong>Discord:</strong> https://discord.com/invite/clawd</li>
+      <li><strong>Skills:</strong> https://clawhub.com</li>
+      <li><strong>Local docs:</strong> /opt/homebrew/lib/node_modules/openclaw/docs/</li>
+    </ul>
+  </section>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/plugin/highlight/highlight.min.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: true,
+    plugins: [ RevealHighlight ]
+  });
+</script>
+</body>
+</html>
